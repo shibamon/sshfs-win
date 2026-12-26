@@ -203,6 +203,7 @@ static int do_svc(int argc, char *argv[])
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
     int optind = 3;
+    int locuser_explicit = 0;
 
     snprintf(volpfx, sizeof volpfx, "--VolumePrefix=%s", argv[1]);
 
@@ -234,6 +235,7 @@ static int do_svc(int argc, char *argv[])
         {
             *p = '\0';
             locuser = userhost;
+            locuser_explicit = 1;
             userhost = p + 1;
         }
         else if ('!' == *p)
@@ -281,6 +283,7 @@ static int do_svc(int argc, char *argv[])
         if (3 < argc && '-' != argv[3][0])
         {
             locuser = argv[3];
+            locuser_explicit = 1;
             optind = 4;
             /* the Cygwin runtime does not remove double quotes around args with non-ASCII chars */
             if (locuser[0] == '"')
@@ -309,9 +312,16 @@ static int do_svc(int argc, char *argv[])
         passwd = getpwnam(locuser);
         if (0 == passwd && 0 != locuser_nodom)
             passwd = getpwnam(locuser_nodom);
+        if (0 == passwd && locuser_explicit)
+        {
+            fprintf(stderr, "sshfs-win: local user '%s' was not found\n", locuser);
+            return 1;
+        }
     }
     if (0 == passwd)
         passwd = getpwuid(geteuid());
+    if (0 == passwd)
+        fprintf(stderr, "sshfs-win: warning: could not resolve local uid/gid, using defaults\n");
     if (0 != passwd)
         snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
 
