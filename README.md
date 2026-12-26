@@ -182,6 +182,13 @@ When using a remote path, verify the UNC form exactly:
 
 If `\\sshfs\REMUSER@HOST` works but adding `\PATH` fails, test the same path from `sftp` first to confirm the remote path exists and is accessible for that user.
 
+For non-default SSH ports, include `!PORT` in UNC paths:
+
+```console
+\\sshfs\REMUSER@HOST!PORT
+\\sshfs.r\REMUSER@HOST!PORT\PATH
+```
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
