@@ -185,6 +185,14 @@ sshfs.exe ... -o readdir_max=256
 
 `readdir_max` accepts values from `2` to `1024` (default: `128`).
 
+You can also raise the initial in-flight `READDIR` requests:
+
+```console
+sshfs.exe ... -o readdir_start=8 -o readdir_max=256
+```
+
+`readdir_start` accepts values from `2` to `readdir_max` (default: `2`).
+
 ## Troubleshooting System error 67
 
 If Windows reports `System error 67` / `The network name cannot be found`:

@@ -1,0 +1,70 @@
+diff --git a/sshfs.c b/sshfs.c
+index 0d322c0..82def00 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -339,6 +339,7 @@ struct sshfs {
+ 	int sync_write;
+ 	int sync_read;
+ 	int sync_readdir;
++	unsigned readdir_start;
+ 	unsigned readdir_max;
+ 	int direct_io;
+ 	int debug;
+@@ -494,6 +495,7 @@ static struct fuse_opt sshfs_opts[] = {
+ 	SSHFS_OPT("sshfs_sync",        sync_write, 1),
+ 	SSHFS_OPT("no_readahead",      sync_read, 1),
+ 	SSHFS_OPT("sync_readdir",      sync_readdir, 1),
++	SSHFS_OPT("readdir_start=%u",  readdir_start, 0),
+ 	SSHFS_OPT("readdir_max=%u",    readdir_max, 0),
+ 	SSHFS_OPT("sshfs_debug",       debug, 1),
+ 	SSHFS_OPT("sshfs_verbose",     verbose, 1),
+@@ -2345,7 +2347,7 @@ static int sftp_readdir_async(struct conn *conn, struct buffer *handle,
+ {
+ 	int err = 0;
+ 	int outstanding = 0;
+-	int max = READDIR_START;
++	int max = (int) sshfs.readdir_start;
+ 	int max_reqs = (int) sshfs.readdir_max;
+ 	GList *list = NULL;
+ 
+@@ -2354,6 +2356,10 @@ static int sftp_readdir_async(struct conn *conn, struct buffer *handle,
+ 	assert(offset == 0);
+ 	if (max_reqs < READDIR_START)
+ 		max_reqs = READDIR_START;
++	if (max < READDIR_START)
++		max = READDIR_START;
++	if (max > max_reqs)
++		max = max_reqs;
+ 	while (!done || outstanding) {
+ 		struct request *req;
+ 		struct buffer name;
+@@ -3748,6 +3754,7 @@ static void usage(const char *progname)
+ "    -o sshfs_sync          synchronous writes\n"
+ "    -o no_readahead        synchronous reads (no speculative readahead)\n"
+ "    -o sync_readdir        synchronous readdir\n"
++"    -o readdir_start=N     initial asynchronous readdir requests (default: 2)\n"
+ "    -o readdir_max=N       cap asynchronous readdir requests (default: 128)\n"
+ "    -d, --debug            print some debugging information (implies -f)\n"
+ "    -v, --verbose          print ssh replies and messages\n"
+@@ -4344,6 +4351,7 @@ int main(int argc, char *argv[])
+ 	sshfs.ssh_ver = 2;
+ 	sshfs.progname = argv[0];
+ 	sshfs.max_conns = 1;
++	sshfs.readdir_start = READDIR_START;
+ 	sshfs.readdir_max = READDIR_MAX;
+ 	sshfs.ptyfd = -1;
+ 	sshfs.dir_cache = 1;
+@@ -4472,6 +4480,13 @@ int main(int argc, char *argv[])
+ 			READDIR_START, READDIR_MAX_LIMIT);
+ 		exit(1);
+ 	}
++	if (sshfs.readdir_start < READDIR_START ||
++	    sshfs.readdir_start > sshfs.readdir_max) {
++		fprintf(stderr,
++			"value of readdir_start option must be between %d and %u\n",
++			READDIR_START, sshfs.readdir_max);
++		exit(1);
++	}
+ 
+ 	sshfs.conns = g_new0(struct conn, sshfs.max_conns);
+ 	for (i = 0; i < sshfs.max_conns; i++) {
