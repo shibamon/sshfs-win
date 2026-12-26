@@ -1,5 +1,5 @@
 MyProductName = "SSHFS-Win"
-MyCompanyName = "Navimatics LLC"
+MyCompanyName = "shibamon"
 MyDescription = "SSHFS for Windows"
 MyProductVersion = "2021.1 Beta2"
 MyProductStage = "Beta"
