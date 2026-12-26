@@ -13,6 +13,7 @@
  */
 
 #include <assert.h>
+#include <ctype.h>
 #include <fcntl.h>
 #include <pwd.h>
 #include <stdio.h>
@@ -327,6 +328,15 @@ static int do_svc(int argc, char *argv[])
     {
         fprintf(stderr, "sshfs-win: local user contains unsupported characters\n");
         return 1;
+    }
+    if (0 != locuser)
+    {
+        for (p = locuser; *p; p++)
+            if (isspace((unsigned char)*p))
+            {
+                fprintf(stderr, "sshfs-win: local user must not contain whitespace\n");
+                return 1;
+            }
     }
 
     snprintf(idmap, sizeof idmap, "-ouid=-1,gid=-1");
