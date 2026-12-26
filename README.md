@@ -204,6 +204,8 @@ For FreeBSD targets, verify that the SSH server has the `sftp` subsystem enabled
 
 If mappings with `\\sshfs.r\...` or `\\sshfs.kr\...` behave oddly in Explorer, delete and recreate the mapping with `net use` and a clean UNC string (no extra trailing separators). Also verify both WinFsp and SSHFS-Win are current.
 
+Windows path semantics may block access to names ending with `.` or space. For such entries, rename them on the remote side (or access them from a POSIX client) before using them from Explorer.
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
