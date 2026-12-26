@@ -39,4 +39,4 @@ if [[ "$check_only" -eq 1 ]]; then
     exit 0
 fi
 
-make goal
+CC=gcc CXX=g++ make goal
