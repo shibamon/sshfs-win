@@ -43,7 +43,7 @@ jobs:
           WIX: C:\Program Files (x86)\WiX Toolset v3.11
         run: |
           $ErrorActionPreference = "Stop"
-          C:\cygwin64\bin\bash.exe -lc 'set -euo pipefail; cd "$(cygpath -au "$GITHUB_WORKSPACE")"; install_dir="$(xargs -0 < /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir)"; sh "$install_dir"/opt/cygfuse/install.sh; tools/build-installer.sh'
+          C:\cygwin64\bin\bash.exe -lc 'set -euo pipefail; repo_dir="$(cygpath -au "$GITHUB_WORKSPACE")"; git config --global --add safe.directory "$repo_dir"; cd "$repo_dir"; install_dir="$(xargs -0 < /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir)"; sh "$install_dir"/opt/cygfuse/install.sh; tools/build-installer.sh'
 
       - name: Upload MSI artifact
         uses: actions/upload-artifact@v4
