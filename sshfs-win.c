@@ -199,7 +199,7 @@ static int do_svc(int argc, char *argv[])
     if (3 > argc || 200 < argc)
         usage();
 
-    struct passwd *passwd = 0;
+    struct passwd *passwd = 0, *invoking_passwd = 0;
     char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256], remote_userhost[256];
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
@@ -319,8 +319,17 @@ static int do_svc(int argc, char *argv[])
             return 1;
         }
     }
+    invoking_passwd = getpwuid(geteuid());
+    if (0 != passwd && locuser_explicit && 0 != invoking_passwd &&
+        passwd->pw_uid != invoking_passwd->pw_uid)
+    {
+        fprintf(stderr,
+            "sshfs-win: local user '%s' must match the invoking account\n",
+            locuser);
+        return 1;
+    }
     if (0 == passwd)
-        passwd = getpwuid(geteuid());
+        passwd = invoking_passwd;
     if (0 == passwd)
     {
         fprintf(stderr, "sshfs-win: could not resolve local uid/gid for invoking account\n");

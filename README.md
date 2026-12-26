@@ -141,7 +141,7 @@ The complete UNC syntax is as follows:
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - If omitted, SSHFS-Win uses the invoking local account for local UID/GID mapping.
     - Mount startup fails if that invoking account cannot be resolved to local UID/GID.
-    - If specified, it must resolve to a local account (otherwise mount startup fails).
+    - If specified, it must resolve to the invoking local account (otherwise mount startup fails).
     - Please note that this functionality is rarely necessary with latest versions of WinFsp.
 
 ## SSH config and private key notes
