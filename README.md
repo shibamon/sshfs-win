@@ -318,6 +318,19 @@ A connection will timeout after some minutes when nothing is transferred. To pre
 
 Map network drive or "net use": Use the provided "ServerAliveInterval.reg" registry patch.
 
+## Reconnect after sleep/standby
+
+On some Windows versions, a mapped drive may remain visible after resume while the SSH transport is stale.
+
+- Use `-o reconnect` for command-line mounts.
+- Enable keep-alive (`ServerAliveInterval.reg`) for mapped drives.
+- If a drive does not recover automatically after resume, remap it:
+
+```console
+net use X: /delete
+net use X: \\sshfs\REMUSER@HOST
+```
+
 ## Setting looser permissions for new files and directories
 
 On a shared file server, the default permissions for new files created may be too strict and prevent others from reading and writing them. To set looser permissions, pass e.g. "-o create_file_umask=0117,create_dir_umask=0007" as SSHFS_OPTIONS. This will allow owner/group read and write permissions on new files and owner/group read, write and execute permissions on new directories.
