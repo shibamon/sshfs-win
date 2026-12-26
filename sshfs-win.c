@@ -292,24 +292,27 @@ static int do_svc(int argc, char *argv[])
             locuser = argv[3];
             locuser_explicit = 1;
             optind = 4;
-            /* the Cygwin runtime does not remove double quotes around args with non-ASCII chars */
-            if (locuser[0] == '"')
-            {
-                size_t len = strlen(locuser);
-                if (len >= 2 && locuser[len - 1] == '"')
-                {
-                    locuser[len - 1] = '\0';    /* remove the trailing quote... */
-                    ++locuser;                  /* ...and the heading one       */
-                }
-            }
-            /* translate backslash to '+' */
-            for (p = locuser; *p; p++)
-                if ('\\' == *p)
-                {
-                    *p = '+';
-                    locuser_nodom = p + 1;
-                }
         }
+    }
+    if (0 != locuser)
+    {
+        /* the Cygwin runtime does not remove double quotes around args with non-ASCII chars */
+        if (locuser[0] == '"')
+        {
+            size_t len = strlen(locuser);
+            if (len >= 2 && locuser[len - 1] == '"')
+            {
+                locuser[len - 1] = '\0';    /* remove the trailing quote... */
+                ++locuser;                  /* ...and the heading one       */
+            }
+        }
+        /* translate backslash to '+' */
+        for (p = locuser; *p; p++)
+            if ('\\' == *p)
+            {
+                *p = '+';
+                locuser_nodom = p + 1;
+            }
     }
     if (0 != locuser && '\0' == locuser[0])
     {

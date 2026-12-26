@@ -140,6 +140,7 @@ The complete UNC syntax is as follows:
     - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa`. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - Specify it either in UNC (`LOCUSER=REMUSER@HOST`) or as the dedicated `LOCUSER` argument to `sshfs-win svc`, but not both.
+    - `DOMAIN\USERNAME` is normalized internally, including when specified in UNC form.
     - `LOCUSER` must be non-empty.
     - If omitted, SSHFS-Win uses the invoking local account for local UID/GID mapping.
     - Mount startup fails if that invoking account cannot be resolved to local UID/GID.
