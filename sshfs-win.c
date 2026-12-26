@@ -337,6 +337,11 @@ static int do_svc(int argc, char *argv[])
                 fprintf(stderr, "sshfs-win: local user must not contain whitespace\n");
                 return 1;
             }
+        if ('+' == locuser[0] || '+' == locuser[strlen(locuser) - 1])
+        {
+            fprintf(stderr, "sshfs-win: local user has invalid domain separator placement\n");
+            return 1;
+        }
     }
 
     snprintf(idmap, sizeof idmap, "-ouid=-1,gid=-1");
