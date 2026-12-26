@@ -1,0 +1,57 @@
+diff --git a/sshfs.c b/sshfs.c
+index ff40c81..f06aa19 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -1709,6 +1709,22 @@ static int sftp_error_to_errno(uint32_t error)
+ 	}
+ }
+ 
++static const char *sftp_status_name(uint32_t error)
++{
++	switch (error) {
++	case SSH_FX_OK:                return "OK";
++	case SSH_FX_EOF:               return "EOF";
++	case SSH_FX_NO_SUCH_FILE:      return "NO_SUCH_FILE";
++	case SSH_FX_PERMISSION_DENIED: return "PERMISSION_DENIED";
++	case SSH_FX_FAILURE:           return "FAILURE";
++	case SSH_FX_BAD_MESSAGE:       return "BAD_MESSAGE";
++	case SSH_FX_NO_CONNECTION:     return "NO_CONNECTION";
++	case SSH_FX_CONNECTION_LOST:   return "CONNECTION_LOST";
++	case SSH_FX_OP_UNSUPPORTED:    return "OP_UNSUPPORTED";
++	default:                       return "UNKNOWN";
++	}
++}
++
+ static void sftp_detect_uid(struct conn *conn)
+ {
+ 	int flags;
+@@ -1919,11 +1935,15 @@ static int sftp_request_wait(struct request *req, uint8_t type,
+ 	int err;
+ 
+ 	if (req->error) {
++		fprintf(stderr, "sshfs: request %u for %s failed before reply: %d\n",
++			req->id, type_name(type), req->error);
+ 		err = req->error;
+ 		goto out;
+ 	}
+ 	while (sem_wait(&req->ready));
+ 	if (req->error) {
++		fprintf(stderr, "sshfs: request %u for %s failed while waiting: %d\n",
++			req->id, type_name(type), req->error);
+ 		err = req->error;
+ 		goto out;
+ 	}
+@@ -1938,6 +1958,13 @@ static int sftp_request_wait(struct request *req, uint8_t type,
+ 		if (buf_get_uint32(&req->reply, &serr) == -1)
+ 			goto out;
+ 
++		if (serr == SSH_FX_NO_CONNECTION || serr == SSH_FX_CONNECTION_LOST) {
++			fprintf(stderr,
++				"sshfs: sftp %s failed with %s (%u), connver=%u, req=%u\n",
++				type_name(type), sftp_status_name(serr), serr,
++				req->conn ? req->conn->connver : 0, req->id);
++		}
++
+ 		switch (serr) {
+ 		case SSH_FX_OK:
+ 			if (expect_type == SSH_FXP_STATUS)
