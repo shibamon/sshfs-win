@@ -162,6 +162,16 @@ SSHFS-Win mount points are provided through system services, so treat shared Win
 - Do not share mapped drives between Windows accounts unless you explicitly want shared access.
 - Use separate credentials per Windows user account.
 
+## Large directory performance tuning
+
+If directory listing is slow on paths with many entries, increase asynchronous `READDIR` concurrency with:
+
+```console
+sshfs.exe ... -o readdir_max=256
+```
+
+`readdir_max` accepts values from `2` to `1024` (default: `128`).
+
 ## Troubleshooting System error 67
 
 If Windows reports `System error 67` / `The network name cannot be found`:
