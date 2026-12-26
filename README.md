@@ -105,6 +105,22 @@ $ net use X: /delete
 X: was deleted successfully.
 ```
 
+### Saving credentials from command line
+
+You can pre-store credentials with `cmdkey` and then map with `net use`:
+
+```console
+cmdkey /generic:\\sshfs\\REMUSER@HOST /user:REMUSER /pass:PASSWORD
+net use X: \\sshfs\REMUSER@HOST
+```
+
+For non-default ports, include `!PORT` in both commands:
+
+```console
+cmdkey /generic:\\sshfs\\REMUSER@HOST!2222 /user:REMUSER /pass:PASSWORD
+net use X: \\sshfs\REMUSER@HOST!2222
+```
+
 ## UNC Syntax
 
 The complete UNC syntax is as follows:
