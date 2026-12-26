@@ -199,7 +199,7 @@ static int do_svc(int argc, char *argv[])
         usage();
 
     struct passwd *passwd = 0;
-    char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256];
+    char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256], remote_userhost[256];
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
     int optind = 3;
@@ -255,7 +255,25 @@ static int do_svc(int argc, char *argv[])
     {
         portopt[0] = '\0';
     }
-    snprintf(remote, sizeof remote, "%s:%s%s", userhost, root, path);
+    {
+        char *at;
+        const char *hostpart;
+
+        at = strrchr(userhost, '@');
+        hostpart = 0 != at ? at + 1 : userhost;
+        if (0 != strchr(hostpart, ':') && '[' != hostpart[0])
+        {
+            if (0 != at)
+                snprintf(remote_userhost, sizeof remote_userhost, "%.*s@[%s]",
+                    (int)(at - userhost), userhost, hostpart);
+            else
+                snprintf(remote_userhost, sizeof remote_userhost, "[%s]", hostpart);
+        }
+        else
+            snprintf(remote_userhost, sizeof remote_userhost, "%s", userhost);
+    }
+
+    snprintf(remote, sizeof remote, "%s:%s%s", remote_userhost, root, path);
 
     /* get local user name */
     if (0 == locuser)
