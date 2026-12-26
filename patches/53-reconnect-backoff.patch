@@ -1,0 +1,58 @@
+diff --git a/sshfs.c b/sshfs.c
+index 78809da..237a0aa 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -220,6 +220,9 @@ struct conn {
+ 	int req_count;
+ 	int dir_count;
+ 	int file_count;
++	unsigned reconnect_failures;
++	uint64_t reconnect_next_try_ms;
++	uint64_t reconnect_fast_retry_until_ms;
+ };
+ 
+ struct buffer {
+@@ -1746,6 +1749,13 @@ static int sftp_status_is_connection_loss(uint32_t error)
+ 	return error == SSH_FX_NO_CONNECTION || error == SSH_FX_CONNECTION_LOST;
+ }
+ 
++static uint64_t sshfs_now_ms(void)
++{
++	struct timeval now;
++	gettimeofday(&now, NULL);
++	return (uint64_t) now.tv_sec * 1000 + now.tv_usec / 1000;
++}
++
+ static int sftp_errno_is_connection_loss(int err)
+ {
+ 	return err == -ENOTCONN || err == -ECONNABORTED;
+@@ -1918,9 +1928,28 @@ static int start_processing_thread(struct conn *conn)
+ 		return 0;
+ 
+ 	if (conn->rfd == -1) {
++		if (sshfs.reconnect && conn->reconnect_next_try_ms) {
++			uint64_t now_ms = sshfs_now_ms();
++			if (now_ms < conn->reconnect_next_try_ms)
++				return -EAGAIN;
++		}
++
+ 		err = connect_remote(conn);
+-		if (err)
++		if (err) {
++			if (sshfs.reconnect) {
++				unsigned delay_ms = 100U << (conn->reconnect_failures > 5 ? 5 : conn->reconnect_failures);
++				if (delay_ms > 5000U)
++					delay_ms = 5000U;
++				conn->reconnect_failures++;
++				conn->reconnect_next_try_ms = sshfs_now_ms() + delay_ms;
++				fprintf(stderr,
++					"sshfs: reconnect attempt failed, backing off for %u ms (attempt %u)\n",
++					delay_ms, conn->reconnect_failures);
++			}
+ 			return -EIO;
++		}
++		conn->reconnect_failures = 0;
++		conn->reconnect_next_try_ms = 0;
+ 	}
+ 
+ 	if (sshfs.detect_uid) {
