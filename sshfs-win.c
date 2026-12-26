@@ -279,6 +279,12 @@ static int do_svc(int argc, char *argv[])
     snprintf(remote, sizeof remote, "%s:%s%s", remote_userhost, root, path);
 
     /* get local user name */
+    if (0 != locuser && 3 < argc && '-' != argv[3][0])
+    {
+        fprintf(stderr,
+            "sshfs-win: local user must be specified either in UNC or as LOCUSER argument, not both\n");
+        return 1;
+    }
     if (0 == locuser)
     {
         if (3 < argc && '-' != argv[3][0])
