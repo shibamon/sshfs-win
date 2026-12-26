@@ -161,6 +161,18 @@ SSHFS-Win mount points are provided through system services, so treat shared Win
 - Do not share mapped drives between Windows accounts unless you explicitly want shared access.
 - Use separate credentials per Windows user account.
 
+## Troubleshooting System error 67
+
+If Windows reports `System error 67` / `The network name cannot be found`:
+
+- Confirm the WinFsp Launcher service is running.
+- In an elevated prompt, run:
+
+```console
+sc query WinFsp.Launcher
+sc start WinFsp.Launcher
+```
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
