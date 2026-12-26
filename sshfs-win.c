@@ -311,6 +311,11 @@ static int do_svc(int argc, char *argv[])
                 }
         }
     }
+    if (0 != locuser && '\0' == locuser[0])
+    {
+        fprintf(stderr, "sshfs-win: local user must not be empty\n");
+        return 1;
+    }
 
     snprintf(idmap, sizeof idmap, "-ouid=-1,gid=-1");
     if (0 != locuser)
