@@ -47,6 +47,10 @@ Both can also be easily installed with [WinGet](https://github.com/microsoft/win
 winget install SSHFS-Win.SSHFS-Win
 ```
 
+## Building
+
+Build instructions were moved to [BUILD.md](BUILD.md).
+
 ## Basic Usage
 
 Once you have installed WinFsp and SSHFS-Win you can map a network drive to a directory on an SSHFS host using Windows Explorer or the `net use` command.
@@ -248,34 +252,6 @@ This is a simple project:
 - `sshfs-win.wxs` is a the Wix file that describes the SSHFS-Win installer.
 - `patches` is a directory with a couple of simple patches over SSHFS.
 - `Makefile` drives the overall process of building SSHFS-Win and packaging it into an MSI.
-
-## Building
-
-In order to build SSHFS-Win you will need Cygwin and the following Cygwin packages:
-
-- gcc-core
-- git
-- libglib2.0-devel
-- make
-- meson
-- patch
-
-You will also need:
-
-- FUSE for Cygwin. It is included with WinFsp and can be installed on a Cygwin installation by executing the command:
-
-    ```
-    $ sh "$(cat /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir | tr -d '\0')"/opt/cygfuse/install.sh
-    FUSE for Cygwin installed.
-    ```
-- [Wix toolset](http://wixtoolset.org). This is a native Windows package that is used to build the SSHFS-Win MSI installer.
-
-To build:
-
-- Open a Cygwin prompt.
-- Change directory to the sshfs-win repository.
-- Issue `make`.
-- The sshfs-win repository includes the upstream SSHFS project as a submodule; if you have not already done so, you must initialize it with `git submodule update --init sshfs`.
 
 ## License
 

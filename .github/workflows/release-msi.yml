@@ -1,0 +1,66 @@
+name: build-and-release-msi
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-msi:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Cygwin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest "https://cygwin.com/setup-x86_64.exe" -OutFile "setup-x86_64.exe"
+          Start-Process -FilePath ".\setup-x86_64.exe" -Wait -NoNewWindow -ArgumentList @(
+            "-q", "-n", "-N", "-d",
+            "-R", "C:\cygwin64",
+            "-s", "https://mirrors.kernel.org/sourceware/cygwin/",
+            "-P", "gcc-core,git,libglib2.0-devel,make,meson,ninja,patch,pkg-config"
+          )
+
+      - name: Install WinFsp and WiX Toolset
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install -y winfsp
+          choco install -y wixtoolset
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          WIX: C:\Program Files (x86)\WiX Toolset v3.11
+        run: |
+          $ErrorActionPreference = "Stop"
+          C:\cygwin64\bin\bash.exe -lc '
+            set -euo pipefail
+            cd "$(cygpath -au "$GITHUB_WORKSPACE")"
+            install_dir="$(xargs -0 < /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir)"
+            sh "$install_dir"/opt/cygfuse/install.sh
+            tools/build-installer.sh
+          '
+
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sshfs-win-msi
+          path: .build/x64/dist/*.msi
+          if-no-files-found: error
+
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: .build/x64/dist/*.msi
+          generate_release_notes: true

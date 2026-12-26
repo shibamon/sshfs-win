@@ -21,8 +21,14 @@ RootDir	= $(BldDir)/root
 WixDir	= $(BldDir)/wix
 Status	= $(BldDir)/status
 BinExtra= ssh #bash ls mount
+PixiBldDir = .build/pixi
+PixiBin = $(PixiBldDir)/sshfs-win
 
+ifneq ($(strip $(WIX)),)
+ifneq ($(shell command -v cygpath 2>/dev/null),)
 export PATH := $(shell cygpath -au "$$WIX")/bin:$(PATH)
+endif
+endif
 
 goal: $(Status) $(Status)/done
 
@@ -111,8 +117,13 @@ $(Status)/patch: $(Status)/clone
 
 $(Status)/clone:
 	mkdir -p $(SrcDir)
+	git -C $(PrjDir) submodule update --init sshfs
 	git clone $(PrjDir)/sshfs $(SrcDir)/sshfs
 	touch $(Status)/clone
 
 clean:
 	git clean -dffx
+
+pixi-build:
+	mkdir -p $(PixiBldDir)
+	gcc -o $(PixiBin) sshfs-win.c
