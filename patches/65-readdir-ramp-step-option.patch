@@ -1,0 +1,65 @@
+diff --git a/sshfs.c b/sshfs.c
+index 7799824..9239423 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -341,6 +341,7 @@ struct sshfs {
+ 	int sync_readdir;
+ 	unsigned readdir_start;
+ 	unsigned readdir_max;
++	unsigned readdir_ramp_step;
+ 	int readdir_ramp_doubling;
+ 	int direct_io;
+ 	int debug;
+@@ -498,6 +499,7 @@ static struct fuse_opt sshfs_opts[] = {
+ 	SSHFS_OPT("sync_readdir",      sync_readdir, 1),
+ 	SSHFS_OPT("readdir_start=%u",  readdir_start, 0),
+ 	SSHFS_OPT("readdir_max=%u",    readdir_max, 0),
++	SSHFS_OPT("readdir_ramp_step=%u", readdir_ramp_step, 0),
+ 	SSHFS_OPT("readdir_ramp=linear",   readdir_ramp_doubling, 0),
+ 	SSHFS_OPT("readdir_ramp=doubling", readdir_ramp_doubling, 1),
+ 	SSHFS_OPT("sshfs_debug",       debug, 1),
+@@ -2423,8 +2425,12 @@ static int sftp_readdir_async(struct conn *conn, struct buffer *handle,
+ 							max *= 2;
+ 						else
+ 							max = max_reqs;
+-					} else
+-						max++;
++					} else {
++						if (max_reqs - max <= (int) sshfs.readdir_ramp_step)
++							max = max_reqs;
++						else
++							max += (int) sshfs.readdir_ramp_step;
++					}
+ 				}
+ 
+ 				if (err)
+@@ -3763,6 +3769,7 @@ static void usage(const char *progname)
+ "    -o readdir_start=N     initial asynchronous readdir requests (default: 2)\n"
+ "    -o readdir_max=N       cap asynchronous readdir requests (default: 128)\n"
+ "    -o readdir_ramp=MODE   growth mode for readdir requests {linear,doubling}\n"
++"    -o readdir_ramp_step=N growth step when readdir_ramp=linear (default: 1)\n"
+ "    -d, --debug            print some debugging information (implies -f)\n"
+ "    -v, --verbose          print ssh replies and messages\n"
+ "    -o dir_cache=BOOL      enable caching of directory contents (names,\n"
+@@ -4360,6 +4367,7 @@ int main(int argc, char *argv[])
+ 	sshfs.max_conns = 1;
+ 	sshfs.readdir_start = READDIR_START;
+ 	sshfs.readdir_max = READDIR_MAX;
++	sshfs.readdir_ramp_step = 1;
+ 	sshfs.readdir_ramp_doubling = 1;
+ 	sshfs.ptyfd = -1;
+ 	sshfs.dir_cache = 1;
+@@ -4495,6 +4503,13 @@ int main(int argc, char *argv[])
+ 			READDIR_START, sshfs.readdir_max);
+ 		exit(1);
+ 	}
++	if (sshfs.readdir_ramp_step == 0 ||
++	    sshfs.readdir_ramp_step > sshfs.readdir_max) {
++		fprintf(stderr,
++			"value of readdir_ramp_step option must be between %d and %u\n",
++			1, sshfs.readdir_max);
++		exit(1);
++	}
+ 
+ 	sshfs.conns = g_new0(struct conn, sshfs.max_conns);
+ 	for (i = 0; i < sshfs.max_conns; i++) {

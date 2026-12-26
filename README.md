@@ -201,6 +201,14 @@ sshfs.exe ... -o readdir_start=8 -o readdir_max=256 -o readdir_ramp=linear
 
 `readdir_ramp` accepts `doubling` (default) or `linear`.
 
+When using `linear`, you can tune the increment per response:
+
+```console
+sshfs.exe ... -o readdir_ramp=linear -o readdir_ramp_step=4 -o readdir_max=256
+```
+
+`readdir_ramp_step` accepts values from `1` to `readdir_max` (default: `1`).
+
 ## Troubleshooting System error 67
 
 If Windows reports `System error 67` / `The network name cannot be found`:
