@@ -191,6 +191,12 @@ For non-default SSH ports, include `!PORT` in UNC paths:
 
 For key-based mounts (`\\sshfs.k` / `\\sshfs.kr`), a useful first check is to try `\\sshfs\REMUSER@HOST` first. If password-based mapping works but key-based mapping fails, verify key permissions and test plain `ssh` to the same host from the same Windows account.
 
+Some Windows environments fail to browse `\\sshfs\...` directly without an explicit mapped drive. If UNC access is unreliable, map first:
+
+```console
+net use X: \\sshfs\REMUSER@HOST
+```
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
