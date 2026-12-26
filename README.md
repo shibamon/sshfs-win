@@ -135,6 +135,14 @@ SSHFS-Win supports practical SSH config usage, but there are important limitatio
 
 These recommendations avoid common private-key authentication failures when mapping drives from Explorer.
 
+## Multi-user systems
+
+SSHFS-Win mount points are provided through system services, so treat shared Windows hosts carefully.
+
+- Use `LOCUSER` where appropriate to make the intended local user explicit.
+- Do not share mapped drives between Windows accounts unless you explicitly want shared access.
+- Use separate credentials per Windows user account.
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
