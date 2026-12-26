@@ -125,6 +125,16 @@ The complete UNC syntax is as follows:
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - Please note that this functionality is rarely necessary with latest versions of WinFsp.
 
+## SSH config and private key notes
+
+SSHFS-Win supports practical SSH config usage, but there are important limitations:
+
+- Keep SSHFS-Win-specific configuration in `C:\Program Files\SSHFS-Win\etc\ssh_config`.
+- Use an absolute Windows path in `IdentityFile` (for example `C:/Users/<user>/.ssh/id_ed25519`).
+- If you use host aliases in `ssh_config`, still specify `REMUSER` and `!PORT` in UNC paths.
+
+These recommendations avoid common private-key authentication failures when mapping drives from Explorer.
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
