@@ -278,18 +278,7 @@ static int do_svc(int argc, char *argv[])
     /* get local user name */
     if (0 == locuser)
     {
-        if (3 >= argc || '-' == argv[3][0])
-        {
-            p = userhost;
-            while (*p && '@' != *p)
-                p++;
-            if (*p)
-            {
-                *p = '\0';
-                locuser = userhost;
-            }
-        }
-        else
+        if (3 < argc && '-' != argv[3][0])
         {
             locuser = argv[3];
             optind = 4;
