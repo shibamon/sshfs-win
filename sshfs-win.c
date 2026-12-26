@@ -331,6 +331,8 @@ static int do_svc(int argc, char *argv[])
     }
     if (0 != locuser)
     {
+        char *plus;
+
         for (p = locuser; *p; p++)
             if (isspace((unsigned char)*p))
             {
@@ -340,6 +342,12 @@ static int do_svc(int argc, char *argv[])
         if ('+' == locuser[0] || '+' == locuser[strlen(locuser) - 1])
         {
             fprintf(stderr, "sshfs-win: local user has invalid domain separator placement\n");
+            return 1;
+        }
+        plus = strchr(locuser, '+');
+        if (0 != plus && 0 != strchr(plus + 1, '+'))
+        {
+            fprintf(stderr, "sshfs-win: local user has multiple domain separators\n");
             return 1;
         }
     }
