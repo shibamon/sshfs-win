@@ -199,7 +199,7 @@ If doubling growth is too aggressive for your server/network, switch to linear g
 sshfs.exe ... -o readdir_start=8 -o readdir_max=256 -o readdir_ramp=linear
 ```
 
-`readdir_ramp` accepts `doubling` (default) or `linear`.
+`readdir_ramp` accepts `doubling` (default), `linear`, or `fixed` (keeps in-flight requests at `readdir_start`).
 
 When using `linear`, you can tune the increment per response:
 
