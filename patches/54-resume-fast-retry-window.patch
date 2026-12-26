@@ -1,0 +1,77 @@
+diff --git a/sshfs.c b/sshfs.c
+index 237a0aa..901f152 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -1777,6 +1777,12 @@ static int sftp_request_type_is_retryable(uint8_t type)
+ 	}
+ }
+ 
++static void conn_mark_fast_retry_window(struct conn *conn)
++{
++	if (conn)
++		conn->reconnect_fast_retry_until_ms = sshfs_now_ms() + 10000;
++}
++
+ static void sftp_detect_uid(struct conn *conn)
+ {
+ 	int flags;
+@@ -2008,6 +2014,8 @@ static int sftp_request_wait(struct request *req, uint8_t type,
+ 	if (req->error) {
+ 		fprintf(stderr, "sshfs: request %u for %s failed before reply: %d\n",
+ 			req->id, type_name(type), req->error);
++		if (sftp_errno_is_connection_loss(req->error))
++			conn_mark_fast_retry_window(req->conn);
+ 		err = req->error;
+ 		goto out;
+ 	}
+@@ -2015,6 +2023,8 @@ static int sftp_request_wait(struct request *req, uint8_t type,
+ 	if (req->error) {
+ 		fprintf(stderr, "sshfs: request %u for %s failed while waiting: %d\n",
+ 			req->id, type_name(type), req->error);
++		if (sftp_errno_is_connection_loss(req->error))
++			conn_mark_fast_retry_window(req->conn);
+ 		err = req->error;
+ 		goto out;
+ 	}
+@@ -2034,6 +2044,7 @@ static int sftp_request_wait(struct request *req, uint8_t type,
+ 				"sshfs: sftp %s failed with %s (%u), connver=%u, req=%u\n",
+ 				type_name(type), sftp_status_name(serr), serr,
+ 				req->conn ? req->conn->connver : 0, req->id);
++			conn_mark_fast_retry_window(req->conn);
+ 		}
+ 
+ 		switch (serr) {
+@@ -2158,12 +2169,27 @@ static int sftp_request_iov(struct conn *conn, uint8_t type, struct iovec *iov,
+ 	err = sftp_request_wait(req, type, expect_type, outbuf);
+ 	if (sshfs.reconnect && sftp_errno_is_connection_loss(err) &&
+ 	    sftp_request_type_is_retryable(type)) {
+-		fprintf(stderr, "sshfs: retrying %s after connection loss\n",
+-			type_name(type));
+-		err = sftp_request_send(conn, type, iov, count, NULL, NULL,
+-				expect_type, NULL, &req);
+-		if (!err)
+-			err = sftp_request_wait(req, type, expect_type, outbuf);
++		unsigned retries = 0;
++		unsigned max_retries = 1;
++		uint64_t now_ms = sshfs_now_ms();
++
++		if (conn->reconnect_fast_retry_until_ms &&
++		    now_ms < conn->reconnect_fast_retry_until_ms)
++			max_retries = 3;
++
++		while (retries < max_retries &&
++		       sftp_errno_is_connection_loss(err)) {
++			retries++;
++			fprintf(stderr,
++				"sshfs: retrying %s after connection loss (%u/%u)\n",
++				type_name(type), retries, max_retries);
++			if (retries > 1)
++				usleep(200 * 1000);
++			err = sftp_request_send(conn, type, iov, count, NULL, NULL,
++					expect_type, NULL, &req);
++			if (!err)
++				err = sftp_request_wait(req, type, expect_type, outbuf);
++		}
+ 	}
+ 	return err;
+ }
