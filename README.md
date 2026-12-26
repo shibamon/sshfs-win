@@ -148,6 +148,7 @@ SSHFS-Win supports practical SSH config usage, but there are important limitatio
 - Keep SSHFS-Win-specific configuration in `C:\Program Files\SSHFS-Win\etc\ssh_config`.
 - Use an absolute Windows path in `IdentityFile` (for example `C:/Users/<user>/.ssh/id_ed25519`).
 - If you use host aliases in `ssh_config`, still specify `REMUSER` and `!PORT` in UNC paths.
+- `IdentityFile` is an `ssh_config` directive, not an SSHFS `-o` mount option.
 
 These recommendations avoid common private-key authentication failures when mapping drives from Explorer.
 
