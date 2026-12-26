@@ -1,21 +1,13 @@
 diff --git a/sshfs.c b/sshfs.c
-index ff40c81..7d7b788 100644
+index 17213d2..260da4a 100644
 --- a/sshfs.c
 +++ b/sshfs.c
-@@ -2369,6 +2369,7 @@ static int sshfs_releasedir(const char *path, struct fuse_file_info *fi)
- static int sshfs_mkdir(const char *path, mode_t mode)
- {
- 	int err;
-+	struct stat stbuf;
- 	struct buffer buf;
- 	buf_init(&buf, 0);
- 	buf_add_path(&buf, path);
-@@ -2377,6 +2378,8 @@ static int sshfs_mkdir(const char *path, mode_t mode)
- 	// Commutes with pending write(), so we can use any connection
+@@ -2602,7 +2602,7 @@ static int sshfs_mkdir(const char *path, mode_t mode)
  	err = sftp_request(get_conn(NULL, NULL), SSH_FXP_MKDIR, &buf, SSH_FXP_STATUS, NULL);
  	buf_free(&buf);
-+	if ((err == -EACCES || err == -EPERM) && !sshfs_getattr(path, &stbuf, NULL))
-+		return -EEXIST;
- 	return err;
- }
  
+-	if (err == -EPERM) {
++	if (err == -EPERM || err == -EACCES) {
+ 		if (sshfs.op->access(path, R_OK) == 0) {
+ 			return -EEXIST;
+ 		}

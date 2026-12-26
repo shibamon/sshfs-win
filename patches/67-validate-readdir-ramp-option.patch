@@ -1,17 +1,20 @@
 diff --git a/sshfs.c b/sshfs.c
-index 870eec1..a666ccc 100644
+index a48034c..d3f159a 100644
 --- a/sshfs.c
 +++ b/sshfs.c
-@@ -3835,6 +3835,17 @@ static int is_ssh_opt(const char *arg)
+@@ -4105,6 +4105,20 @@ static int is_ssh_opt(const char *arg)
  	return 0;
  }
  
 +
 +static int valid_readdir_ramp(const char *arg)
 +{
-+	if (strncmp(arg, "readdir_ramp=", 14) != 0)
++	static const char prefix[] = "readdir_ramp=";
++	const size_t prefix_len = sizeof(prefix) - 1;
++
++	if (strncmp(arg, prefix, prefix_len) != 0)
 +		return 1;
-+	arg += 14;
++	arg += prefix_len;
 +	return strcmp(arg, "linear") == 0 ||
 +	       strcmp(arg, "doubling") == 0 ||
 +	       strcmp(arg, "fixed") == 0;
@@ -20,7 +23,7 @@ index 870eec1..a666ccc 100644
  static int sshfs_opt_proc(void *data, const char *arg, int key,
                            struct fuse_args *outargs)
  {
-@@ -3843,6 +3854,11 @@ static int sshfs_opt_proc(void *data, const char *arg, int key,
+@@ -4113,6 +4127,11 @@ static int sshfs_opt_proc(void *data, const char *arg, int key,
  
  	switch (key) {
  	case FUSE_OPT_KEY_OPT:
