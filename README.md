@@ -159,6 +159,7 @@ These recommendations avoid common private-key authentication failures when mapp
 SSHFS-Win mount points are provided through system services, so treat shared Windows hosts carefully.
 
 - Use `LOCUSER` where appropriate to make the intended local user explicit.
+- If `LOCUSER` is omitted, `sshfs-win svc` maps ownership to the invoking local account when possible.
 - Do not share mapped drives between Windows accounts unless you explicitly want shared access.
 - Use separate credentials per Windows user account.
 

@@ -320,9 +320,11 @@ static int do_svc(int argc, char *argv[])
         passwd = getpwnam(locuser);
         if (0 == passwd && 0 != locuser_nodom)
             passwd = getpwnam(locuser_nodom);
-        if (0 != passwd)
-            snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
     }
+    if (0 == passwd)
+        passwd = getpwuid(geteuid());
+    if (0 != passwd)
+        snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
 
     if (1 == reg_get(cls, "Credentials"))
         snprintf(authmeth, sizeof authmeth,
