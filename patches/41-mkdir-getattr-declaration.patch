@@ -1,0 +1,14 @@
+diff --git a/sshfs.c b/sshfs.c
+index a666ccc..12014ed 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -2529,6 +2529,9 @@ static int sshfs_releasedir(const char *path, struct fuse_file_info *fi)
+ }
+ 
+ 
++static int sshfs_getattr(const char *path, struct stat *stbuf,
++			 struct fuse_file_info *fi);
++
+ static int sshfs_mkdir(const char *path, mode_t mode)
+ {
+ 	int err;
