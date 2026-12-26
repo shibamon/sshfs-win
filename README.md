@@ -150,6 +150,7 @@ SSHFS-Win supports practical SSH config usage, but there are important limitatio
 - If you use host aliases in `ssh_config`, still specify `REMUSER` and `!PORT` in UNC paths.
 - `IdentityFile` is an `ssh_config` directive, not an SSHFS `-o` mount option.
 - If key parsing fails unexpectedly, ensure the private key file uses LF line endings.
+- Prefer comment-only lines in `ssh_config`; avoid trailing inline comments on option lines.
 
 These recommendations avoid common private-key authentication failures when mapping drives from Explorer.
 
