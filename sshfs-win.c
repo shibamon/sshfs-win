@@ -322,7 +322,10 @@ static int do_svc(int argc, char *argv[])
     if (0 == passwd)
         passwd = getpwuid(geteuid());
     if (0 == passwd)
-        fprintf(stderr, "sshfs-win: warning: could not resolve local uid/gid, using defaults\n");
+    {
+        fprintf(stderr, "sshfs-win: could not resolve local uid/gid for invoking account\n");
+        return 1;
+    }
     if (0 != passwd)
         snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
 
