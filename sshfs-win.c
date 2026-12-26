@@ -353,6 +353,11 @@ static int do_svc(int argc, char *argv[])
         }
     }
     invoking_passwd = getpwuid(geteuid());
+    if (locuser_explicit && 0 == invoking_passwd)
+    {
+        fprintf(stderr, "sshfs-win: could not resolve invoking account for LOCUSER verification\n");
+        return 1;
+    }
     if (0 != passwd && locuser_explicit && 0 != invoking_passwd &&
         passwd->pw_uid != invoking_passwd->pw_uid)
     {

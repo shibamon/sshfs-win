@@ -144,6 +144,7 @@ The complete UNC syntax is as follows:
     - `LOCUSER` must be non-empty.
     - `LOCUSER` must not include `@`, `/`, `!`, or `=`.
     - `LOCUSER` must not include whitespace.
+    - When `LOCUSER` is specified, SSHFS-Win must be able to resolve the invoking account to verify the match.
     - If omitted, SSHFS-Win uses the invoking local account for local UID/GID mapping.
     - Mount startup fails if that invoking account cannot be resolved to local UID/GID.
     - If specified, it must resolve to the invoking local account (otherwise mount startup fails).
