@@ -1,0 +1,51 @@
+diff --git a/sshfs.c b/sshfs.c
+index 9821c0e..78809da 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -1746,6 +1746,27 @@ static int sftp_status_is_connection_loss(uint32_t error)
+ 	return error == SSH_FX_NO_CONNECTION || error == SSH_FX_CONNECTION_LOST;
+ }
+ 
++static int sftp_errno_is_connection_loss(int err)
++{
++	return err == -ENOTCONN || err == -ECONNABORTED;
++}
++
++static int sftp_request_type_is_retryable(uint8_t type)
++{
++	switch (type) {
++	case SSH_FXP_STAT:
++	case SSH_FXP_LSTAT:
++	case SSH_FXP_FSTAT:
++	case SSH_FXP_READDIR:
++	case SSH_FXP_READLINK:
++	case SSH_FXP_OPENDIR:
++	case SSH_FXP_REALPATH:
++		return 1;
++	default:
++		return 0;
++	}
++}
++
+ static void sftp_detect_uid(struct conn *conn)
+ {
+ 	int flags;
+@@ -2105,7 +2126,17 @@ static int sftp_request_iov(struct conn *conn, uint8_t type, struct iovec *iov,
+ 	if (expect_type == 0)
+ 		return err;
+ 
+-	return sftp_request_wait(req, type, expect_type, outbuf);
++	err = sftp_request_wait(req, type, expect_type, outbuf);
++	if (sshfs.reconnect && sftp_errno_is_connection_loss(err) &&
++	    sftp_request_type_is_retryable(type)) {
++		fprintf(stderr, "sshfs: retrying %s after connection loss\n",
++			type_name(type));
++		err = sftp_request_send(conn, type, iov, count, NULL, NULL,
++				expect_type, NULL, &req);
++		if (!err)
++			err = sftp_request_wait(req, type, expect_type, outbuf);
++	}
++	return err;
+ }
+ 
+ static int sftp_request(struct conn *conn, uint8_t type, const struct buffer *buf,
