@@ -162,6 +162,7 @@ SSHFS-Win mount points are provided through system services, so treat shared Win
 
 - Use `LOCUSER` where appropriate to make the intended local user explicit.
 - If `LOCUSER` is omitted, `sshfs-win svc` maps ownership to the invoking local account when possible.
+- Default mounts apply `-o umask=077` (owner-only permissions); override with explicit SSHFS options only if you intentionally need broader access.
 - Do not share mapped drives between Windows accounts unless you explicitly want shared access.
 - Use separate credentials per Windows user account.
 

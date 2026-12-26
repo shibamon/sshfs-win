@@ -190,6 +190,7 @@ static int do_svc(int argc, char *argv[])
 #define SSHFS_ARGS                      \
     "-f",                               \
     "-orellinks",                       \
+    "-oumask=077",                      \
     "-ofstypename=SSHFS",               \
     "-o ssh_command=/usr/bin/ssh.exe",  \
     "-oUserKnownHostsFile=/dev/null",   \
