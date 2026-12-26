@@ -200,6 +200,7 @@ sshfs.exe ... -o readdir_start=8 -o readdir_max=256 -o readdir_ramp=linear
 ```
 
 `readdir_ramp` accepts `doubling` (default), `linear`, or `fixed` (keeps in-flight requests at `readdir_start`).
+Other values are rejected with an invalid-option error.
 
 When using `linear`, you can tune the increment per response:
 
