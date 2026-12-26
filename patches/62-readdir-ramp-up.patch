@@ -1,0 +1,19 @@
+diff --git a/sshfs.c b/sshfs.c
+index 0c9ab21..0d322c0 100644
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -2408,8 +2408,12 @@ static int sftp_readdir_async(struct conn *conn, struct buffer *handle,
+ 				buf_free(&name);
+ 
+ 				/* increase number of outstanding requests */
+-				if (max < max_reqs)
+-					max++;
++				if (max < max_reqs) {
++					if (max <= max_reqs / 2)
++						max *= 2;
++					else
++						max = max_reqs;
++				}
+ 
+ 				if (err)
+ 					done = 1;
