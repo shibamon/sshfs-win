@@ -142,6 +142,7 @@ The complete UNC syntax is as follows:
     - Specify it either in UNC (`LOCUSER=REMUSER@HOST`) or as the dedicated `LOCUSER` argument to `sshfs-win svc`, but not both.
     - `DOMAIN\USERNAME` is normalized internally, including when specified in UNC form.
     - `LOCUSER` must be non-empty.
+    - `LOCUSER` must not include `@`, `/`, `!`, or `=`.
     - If omitted, SSHFS-Win uses the invoking local account for local UID/GID mapping.
     - Mount startup fails if that invoking account cannot be resolved to local UID/GID.
     - If specified, it must resolve to the invoking local account (otherwise mount startup fails).

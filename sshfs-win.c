@@ -319,6 +319,15 @@ static int do_svc(int argc, char *argv[])
         fprintf(stderr, "sshfs-win: local user must not be empty\n");
         return 1;
     }
+    if (0 != locuser &&
+        (0 != strchr(locuser, '@') ||
+         0 != strchr(locuser, '/') ||
+         0 != strchr(locuser, '!') ||
+         0 != strchr(locuser, '=')))
+    {
+        fprintf(stderr, "sshfs-win: local user contains unsupported characters\n");
+        return 1;
+    }
 
     snprintf(idmap, sizeof idmap, "-ouid=-1,gid=-1");
     if (0 != locuser)
