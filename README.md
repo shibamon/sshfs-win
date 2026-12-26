@@ -193,6 +193,14 @@ sshfs.exe ... -o readdir_start=8 -o readdir_max=256
 
 `readdir_start` accepts values from `2` to `readdir_max` (default: `2`).
 
+If doubling growth is too aggressive for your server/network, switch to linear growth:
+
+```console
+sshfs.exe ... -o readdir_start=8 -o readdir_max=256 -o readdir_ramp=linear
+```
+
+`readdir_ramp` accepts `doubling` (default) or `linear`.
+
 ## Troubleshooting System error 67
 
 If Windows reports `System error 67` / `The network name cannot be found`:
