@@ -197,6 +197,8 @@ Some Windows environments fail to browse `\\sshfs\...` directly without an expli
 net use X: \\sshfs\REMUSER@HOST
 ```
 
+If entering `\\sshfs\...` in Explorer's address bar fails, use **Map network drive** or `net use` instead.
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
