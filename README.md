@@ -173,6 +173,15 @@ sc query WinFsp.Launcher
 sc start WinFsp.Launcher
 ```
 
+When using a remote path, verify the UNC form exactly:
+
+```console
+\\sshfs\REMUSER@HOST\PATH
+\\sshfs.r\REMUSER@HOST\PATH
+```
+
+If `\\sshfs\REMUSER@HOST` works but adding `\PATH` fails, test the same path from `sftp` first to confirm the remote path exists and is accessible for that user.
+
 ## GUI front ends
 
 There are currently 4 GUI front ends for SSHFS-Win: [SiriKali](https://mhogomchungu.github.io/sirikali/), [SSHFS-Win-Manager](https://github.com/evsar3/sshfs-win-manager), [NEO SSH-Win Manager](https://github.com/gregorkrebs/neosshwinmanager) and [sshfs-win-tray](https://github.com/huangzhenming/sshfs-win-tray).
