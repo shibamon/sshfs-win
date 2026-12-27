@@ -54,6 +54,7 @@ To build:
 - Change directory to the sshfs-win repository.
 - Issue `make`.
 - The `make` flow initializes the `sshfs` submodule automatically.
+- The `sshfs` submodule commit is expected to already contain SSHFS-Win-specific fixes from the fork workflow.
 
 If you are using the helper script in this repository:
 

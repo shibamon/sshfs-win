@@ -112,7 +112,7 @@ $(Status)/config: $(Status)/patch
 	touch $(Status)/config
 
 $(Status)/patch: $(Status)/clone
-	cd $(SrcDir)/sshfs && for f in $(PrjDir)/patches/*.patch; do patch --binary -p1 <$$f; done
+	@echo "Using patched sshfs submodule commit; no local patch apply step."
 	touch $(Status)/patch
 
 $(Status)/clone:
