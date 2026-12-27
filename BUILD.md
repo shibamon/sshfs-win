@@ -36,7 +36,6 @@ In order to build SSHFS-Win you will need Cygwin and the following Cygwin packag
 - libglib2.0-devel
 - make
 - meson
-- patch
 
 You will also need:
 
@@ -47,6 +46,7 @@ You will also need:
     FUSE for Cygwin installed.
     ```
 - [Wix toolset](http://wixtoolset.org). This is a native Windows package that is used to build the SSHFS-Win MSI installer.
+- Windows OpenSSH Preview client (`winget install Microsoft.OpenSSH.Preview`) on target systems at runtime.
 
 To build:
 

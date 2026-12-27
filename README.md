@@ -40,6 +40,7 @@ SSHFS-Win is a minimal port of [SSHFS](https://github.com/libfuse/sshfs) to Wind
 
 - Install the latest version of [WinFsp](https://github.com/billziss-gh/winfsp/releases/latest).
 - Install the latest version of [SSHFS-Win](https://github.com/billziss-gh/sshfs-win/releases). Choose the x64 or x86 installer according to your computer's architecture.
+- Install modern Windows OpenSSH client (`winget install Microsoft.OpenSSH.Preview`).
 
 Both can also be easily installed with [WinGet](https://github.com/microsoft/winget-cli):
 
@@ -136,8 +137,7 @@ The complete UNC syntax is as follows:
 - `PATH` is the remote path. This is interpreted as follows:
     - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory).
     - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory).
-    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa` (where `%USERPROFILE%` is the home directory of the local Windows user). To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
-    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa`. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
+    - The `sshfs.k` / `sshfs.kr` prefixes are legacy aliases. Key authentication is attempted on normal `sshfs` / `sshfs.r` first; if key auth does not succeed, password/interactive authentication is used.
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - Specify it either in UNC (`LOCUSER=REMUSER@HOST`) or as the dedicated `LOCUSER` argument to `sshfs-win svc`, but not both.
     - `DOMAIN\USERNAME` is normalized internally, including when specified in UNC form.
@@ -152,18 +152,28 @@ The complete UNC syntax is as follows:
     - If specified, it must resolve to the invoking local account (otherwise mount startup fails).
     - Please note that this functionality is rarely necessary with latest versions of WinFsp.
 
-## SSH config and private key notes
+## SSH config and sshfs_config
 
-SSHFS-Win supports practical SSH config usage, but there are important limitations:
+SSHFS-Win native-ssh mode uses Windows OpenSSH (`ssh.exe`) directly, so normal OpenSSH behavior applies:
 
-- Keep SSHFS-Win-specific configuration in `C:\Program Files\SSHFS-Win\etc\ssh_config`.
-- Use an absolute Windows path in `IdentityFile` (for example `C:/Users/<user>/.ssh/id_ed25519`).
-- If you use host aliases in `ssh_config`, still specify `REMUSER` and `!PORT` in UNC paths.
-- `IdentityFile` is an `ssh_config` directive, not an SSHFS `-o` mount option.
-- If key parsing fails unexpectedly, ensure the private key file uses LF line endings.
-- Prefer comment-only lines in `ssh_config`; avoid trailing inline comments on option lines.
+- `%USERPROFILE%\\.ssh\\config` is used.
+- Windows SSH agent/service keys are used.
+- Host aliases and key settings from OpenSSH config are honored.
 
-These recommendations avoid common private-key authentication failures when mapping drives from Explorer.
+Additionally, SSHFS-Win reads `%USERPROFILE%\\.ssh\\sshfs_config` for UNC-triggered mounts.
+
+Format example:
+
+```text
+Host myhost
+  Option FollowSymlinks yes
+  Option CreateDirectoryUmask 002
+
+Host *
+  Option ...
+```
+
+`Option` keys are mapped to SSHFS `-o` options (for example `FollowSymlinks` -> `follow_symlinks`).
 
 ## Multi-user systems
 
@@ -238,7 +248,7 @@ For non-default SSH ports, include `!PORT` in UNC paths:
 \\sshfs.r\REMUSER@HOST!PORT\PATH
 ```
 
-For key-based mounts (`\\sshfs.k` / `\\sshfs.kr`), a useful first check is to try `\\sshfs\REMUSER@HOST` first. If password-based mapping works but key-based mapping fails, verify key permissions and test plain `ssh` to the same host from the same Windows account.
+For key-based authentication, first verify plain `ssh` to the same host from the same Windows account. `\\sshfs\...` and `\\sshfs.r\...` attempt key authentication first and then fall back to password/interactive authentication.
 
 Some Windows environments fail to browse `\\sshfs\...` directly without an explicit mapped drive. If UNC access is unreliable, map first:
 
@@ -338,8 +348,8 @@ usage: sshfs-win svc PREFIX X: [LOCUSER] [SSHFS_OPTIONS]
                         \sshfs[.SUFFIX]\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
                         sshfs: remote user home dir
                         sshfs.r: remote root dir
-                        sshfs.k: remote user home dir with key authentication
-                        sshfs.kr: remote root dir with key authentication
+                        sshfs.k: legacy alias of sshfs
+                        sshfs.kr: legacy alias of sshfs.r
     LOCUSER             local user (DOMAIN+USERNAME)
     REMUSER             remote user
     HOST                remote host
@@ -358,7 +368,10 @@ FUSE for Cygwin installed.
 
 ## Passing options to sshfs for mapped network drives
 
-When using mapped network drives created in Windows Explorer or using "net use", you can't directly pass options to sshfs. You can, however, pass them via a registry patch. When you then map a network drive or use "net use", the options are automatically passed in the background. Registry patches for common issues below are provided and serve as an example.
+When using mapped network drives created in Windows Explorer or using "net use", you can't directly pass options to sshfs. You can pass options via:
+
+- Registry (existing `.reg` examples in this repository)
+- `%USERPROFILE%\\.ssh\\sshfs_config` using `Host` + `Option` entries for UNC-triggered mounts
 
 ## Preventing timeouts
 

@@ -1,9 +1,9 @@
 MyProductName = "SSHFS-Win"
 MyCompanyName = "shibamon"
 MyDescription = "SSHFS for Windows"
-MyProductVersion = "2021.1 Beta2"
+MyProductVersion = "2027.1 native-ssh"
 MyProductStage = "Beta"
-MyVersion = 3.7.$(shell date '+%y%j')
+MyVersion = 4.0.$(shell date '+%y%j')
 ifeq ($(shell uname -m),x86_64)
 	MyArch = x64
 else
@@ -20,7 +20,7 @@ SrcDir	= $(BldDir)/src
 RootDir	= $(BldDir)/root
 WixDir	= $(BldDir)/wix
 Status	= $(BldDir)/status
-BinExtra= ssh #bash ls mount
+BinExtra=
 PixiBldDir = .build/pixi
 PixiBin = $(PixiBldDir)/sshfs-win
 
@@ -92,14 +92,12 @@ $(Status)/sshfs-win: $(Status)/root sshfs-win.c
 	touch $(Status)/sshfs-win
 
 $(Status)/root: $(Status)/make
-	mkdir -p $(RootDir)/{bin,dev/{mqueue,shm},etc}
-	(cygcheck $(SrcDir)/sshfs/build/sshfs; for f in $(BinExtra); do cygcheck /usr/bin/$$f; done) |\
+	mkdir -p $(RootDir)/bin
+	(cygcheck $(SrcDir)/sshfs/build/sshfs) |\
 		tr -d '\r' | tr '\\' / | xargs cygpath -au | grep '^/usr/bin/' | sort | uniq |\
 		while read f; do cp $$f $(RootDir)/bin; done
 	cp $(SrcDir)/sshfs/build/sshfs $(RootDir)/bin
 	strip $(RootDir)/bin/sshfs
-	for f in $(BinExtra); do cp /usr/bin/$$f $(RootDir)/bin; done
-	cp -R $(PrjDir)/etc $(RootDir)
 	touch $(Status)/root
 
 $(Status)/make: $(Status)/config
