@@ -392,7 +392,6 @@ This is a simple project:
 - `sshfs` is a submodule pointing to a fork of SSHFS where SSHFS-Win-specific changes are maintained.
 - `sshfs-win.c` is a simple wrapper around the sshfs program that is used to implement the "Map Network Drive" functionality.
 - `sshfs-win.wxs` is a the Wix file that describes the SSHFS-Win installer.
-- `patches` keeps historical patch snapshots used before the fork-based workflow.
 - `Makefile` drives the overall process of building SSHFS-Win and packaging it into an MSI.
 
 ## License
