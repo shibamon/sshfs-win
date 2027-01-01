@@ -67,6 +67,12 @@
                     Type="string"
                     Value="[INSTALLDIR]"
                     KeyPath="yes" />
+                <ServiceControl
+                    Id="WinFspLauncherControl"
+                    Name="WinFsp.Launcher"
+                    Stop="both"
+                    Start="install"
+                    Wait="yes" />
             </Component>
             <Component Id="C.License.txt">
                 <File Name="License.txt" Source="License.txt" KeyPath="yes" />
