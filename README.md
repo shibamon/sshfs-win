@@ -65,7 +65,7 @@ In Windows Explorer select This PC > Map Network Drive and enter the desired dri
 
     \\sshfs\REMUSER@HOST[\PATH]
 
-For `\\sshfs\...` and `\\sshfs.r\...`, SSHFS-Win first attempts public-key authentication using OpenSSH configuration and agent behavior. If key authentication does not resolve, Windows prompts for SSH username/password. You may choose to save these credentials with the Windows Credential Manager in which case you will not be prompted again.
+For `\\sshfs\...` and `\\sshfs.r\...`, SSHFS-Win first performs a non-interactive public-key probe (using OpenSSH config and agent behavior). If key authentication succeeds, no credentials dialog is shown. If key authentication does not resolve, Windows prompts for SSH username/password. You may choose to save these credentials with the Windows Credential Manager in which case you will not be prompted again.
 
 In order to unmap the drive, right-click on the drive icon in Windows Explorer and select Disconnect.
 

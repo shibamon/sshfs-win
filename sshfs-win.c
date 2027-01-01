@@ -21,6 +21,8 @@
 #include <string.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 static char *sshfs = "/usr/bin/sshfs.exe";
 
@@ -225,6 +227,59 @@ static int load_sshfs_config_options(const char *host, char *options[], char opt
 
     fclose(f);
     return option_count;
+}
+
+static int can_auth_with_publickey(const char *target, const char *port)
+{
+    pid_t pid;
+    int status;
+    int devnull;
+
+    if (0 == target || '\0' == target[0])
+        return 0;
+
+    pid = fork();
+    if (-1 == pid)
+        return 0;
+
+    if (0 == pid)
+    {
+        char *argv[16];
+        int i = 0;
+
+        devnull = open("/dev/null", O_RDWR);
+        if (-1 != devnull)
+        {
+            dup2(devnull, 0);
+            dup2(devnull, 1);
+            dup2(devnull, 2);
+            close(devnull);
+        }
+
+        argv[i++] = "ssh";
+        argv[i++] = "-o";
+        argv[i++] = "BatchMode=yes";
+        argv[i++] = "-o";
+        argv[i++] = "PreferredAuthentications=publickey";
+        argv[i++] = "-o";
+        argv[i++] = "NumberOfPasswordPrompts=0";
+        if (0 != port && '\0' != port[0])
+        {
+            argv[i++] = "-p";
+            argv[i++] = (char *)port;
+        }
+        argv[i++] = (char *)target;
+        argv[i++] = "exit";
+        argv[i++] = 0;
+
+        execvp("ssh", argv);
+        _exit(127);
+    }
+
+    if (-1 == waitpid(pid, &status, 0))
+        return 0;
+
+    return WIFEXITED(status) && 0 == WEXITSTATUS(status);
 }
 
 static void opt_escape(const char *opt, char *escaped, size_t size)
@@ -551,8 +606,13 @@ static int do_svc(int argc, char *argv[])
         snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
 
     if (1 == reg_get(cls, "Credentials"))
-        snprintf(authmeth, sizeof authmeth,
-            "-opassword_stdin,password_stdout,PreferredAuthentications=publickey\\,password\\,keyboard-interactive");
+    {
+        if (can_auth_with_publickey(userhost, port))
+            authmeth[0] = '\0';
+        else
+            snprintf(authmeth, sizeof authmeth,
+                "-opassword_stdin,password_stdout,PreferredAuthentications=publickey\\,password\\,keyboard-interactive");
+    }
     else
         authmeth[0] = '\0';
 
