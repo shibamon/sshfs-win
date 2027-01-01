@@ -90,6 +90,7 @@ $(Status)/wix: $(Status)/sshfs-win sshfs-win.wxs
 	light -nologo\
 		-o $(shell cygpath -aw $(WixDir)/sshfs-win-$(MyVersion)-$(MyArch).msi)\
 		-ext WixUIExtension\
+		-ext WixUtilExtension\
 		-b $(RootDir)\
 		$(shell cygpath -aw $(WixDir)/root.wixobj)\
 		$(shell cygpath -aw $(WixDir)/sshfs-win.wixobj)

@@ -14,7 +14,8 @@
     <?define LauncherRegistryKey="Software\WinFsp\Services"?>
 <?endif?>
 
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+    xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
     <Product
         Id="*"
         Name="$(var.MyProductName) $(var.MyProductVersion) ($(var.MyArch))"
@@ -33,6 +34,16 @@
             AllowSameVersionUpgrades="yes"
             DowngradeErrorMessage="A newer version of $(var.MyProductName) is already installed." />
         <Media Id="1" Cabinet="sshfs_win.cab" EmbedCab="yes" />
+        <util:CloseApplication
+            Id="CloseSshfs"
+            Target="sshfs.exe"
+            TerminateProcess="2"
+            RebootPrompt="no" />
+        <util:CloseApplication
+            Id="CloseSshfsWin"
+            Target="sshfs-win.exe"
+            TerminateProcess="2"
+            RebootPrompt="no" />
 
         <Property Id="OTHERINSTALLED">
             <ProductSearch UpgradeCode="$(var.OtherUpgradeCode)" Minimum="0.0.0.0" />
