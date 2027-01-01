@@ -65,6 +65,7 @@ $(Status)/wix: $(Status)/sshfs-win sshfs-win.wxs
 	mkdir -p $(WixDir)
 	cp sshfs-win.wxs $(WixDir)/
 	candle -nologo -arch $(MyArch) -pedantic\
+		-ext WixUtilExtension\
 		-dMyProductName=$(MyProductName)\
 		-dMyCompanyName=$(MyCompanyName)\
 		-dMyDescription=$(MyDescription)\
@@ -78,6 +79,7 @@ $(Status)/wix: $(Status)/sshfs-win sshfs-win.wxs
 		-nologo -dr INSTALLDIR -cg C.Main -srd -ke -sreg -gg -sfrag\
 		-o $(shell cygpath -aw $(WixDir)/root.wxs)
 	candle -nologo -arch $(MyArch) -pedantic\
+		-ext WixUtilExtension\
 		-dMyProductName=$(MyProductName)\
 		-dMyCompanyName=$(MyCompanyName)\
 		-dMyDescription=$(MyDescription)\
