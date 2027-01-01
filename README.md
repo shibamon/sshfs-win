@@ -40,11 +40,14 @@ SSHFS-Win is a minimal port of [SSHFS](https://github.com/libfuse/sshfs) to Wind
 
 - Install the latest version of [WinFsp](https://github.com/billziss-gh/winfsp/releases/latest).
 - Install the latest version of [SSHFS-Win](https://github.com/billziss-gh/sshfs-win/releases). Choose the x64 or x86 installer according to your computer's architecture.
+- Install [OpenSSH Preview](https://learn.microsoft.com/windows/package-manager/winget/) with:
+  `winget install Microsoft.OpenSSH.Preview`
 
-Both can also be easily installed with [WinGet](https://github.com/microsoft/winget-cli):
+These components can also be installed with [WinGet](https://github.com/microsoft/winget-cli):
 
 ```console
 winget install SSHFS-Win.SSHFS-Win
+winget install Microsoft.OpenSSH.Preview
 ```
 
 ## Building
@@ -62,7 +65,7 @@ In Windows Explorer select This PC > Map Network Drive and enter the desired dri
 
     \\sshfs\REMUSER@HOST[\PATH]
 
-The first time you map a particular SSHFS path you will be prompted for the SSHFS username and password. You may choose to save these credentials with the Windows Credential Manager in which case you will not be prompted again.
+For `\\sshfs\...` and `\\sshfs.r\...`, SSHFS-Win first attempts public-key authentication using OpenSSH configuration and agent behavior. If key authentication does not resolve, Windows prompts for SSH username/password. You may choose to save these credentials with the Windows Credential Manager in which case you will not be prompted again.
 
 In order to unmap the drive, right-click on the drive icon in Windows Explorer and select Disconnect.
 
@@ -134,10 +137,10 @@ The complete UNC syntax is as follows:
 - `HOST` is the SSHFS host.
 - `PORT` is the remote port on the SSHFS host (optional; default is 22).
 - `PATH` is the remote path. This is interpreted as follows:
-    - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory).
-    - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory).
-    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa` (where `%USERPROFILE%` is the home directory of the local Windows user). To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
-    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa`. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
+    - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory), and uses public-key first with password-dialog fallback.
+    - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory), and uses public-key first with password-dialog fallback.
+    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the key-based flow (no credential manager password exchange).
+    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the key-based flow (no credential manager password exchange).
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - Specify it either in UNC (`LOCUSER=REMUSER@HOST`) or as the dedicated `LOCUSER` argument to `sshfs-win svc`, but not both.
     - `DOMAIN\USERNAME` is normalized internally, including when specified in UNC form.
@@ -156,7 +159,22 @@ The complete UNC syntax is as follows:
 
 SSHFS-Win supports practical SSH config usage, but there are important limitations:
 
-- Keep SSHFS-Win-specific configuration in `C:\Program Files\SSHFS-Win\etc\ssh_config`.
+- Keep SSH configuration in the OpenSSH client config (for example `%USERPROFILE%\.ssh\config`).
+- For UNC mappings from Explorer / `net use`, SSHFS options can be set in `%USERPROFILE%\.ssh\sshfs_config`.
+  - Format is SSH-style blocks with `Host` and `Option`.
+  - Matching supports `Host *` and wildcard host patterns.
+  - `Option` values are passed as SSHFS `-o...` options.
+  - Precedence is: built-in defaults < `sshfs_config` < explicit command-line `SSHFS_OPTIONS`.
+- Example:
+  ```
+  Host aaa
+    Option follow_symlinks
+    Option reconnect,ServerAliveInterval=30
+
+  Host *
+    Option cache=yes
+  ```
+- SSHFS-Win no longer hard-codes `IdentityFile`, `StrictHostKeyChecking`, or `UserKnownHostsFile`; OpenSSH config and explicit SSHFS options take precedence.
 - Use an absolute Windows path in `IdentityFile` (for example `C:/Users/<user>/.ssh/id_ed25519`).
 - If you use host aliases in `ssh_config`, still specify `REMUSER` and `!PORT` in UNC paths.
 - `IdentityFile` is an `ssh_config` directive, not an SSHFS `-o` mount option.

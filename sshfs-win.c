@@ -24,6 +24,9 @@
 
 static char *sshfs = "/usr/bin/sshfs.exe";
 
+#define SSHFS_CFG_MAX_OPTIONS 64
+#define SSHFS_CFG_OPT_LEN 512
+
 #if 0
 #define execve pr_execv
 static void pr_execv(const char *path, char *argv[], ...)
@@ -64,6 +67,164 @@ static void concat_argv(char *dst[], char *src[])
         ;
     for (; 0 != (*dst = *src); dst++, src++)
         ;
+}
+
+static void remove_argv_arg(char *argv[], char *arg)
+{
+    int i = 0;
+    while (0 != argv[i] && argv[i] != arg)
+        i++;
+    while (0 != argv[i])
+    {
+        argv[i] = argv[i + 1];
+        i++;
+    }
+}
+
+static int wildmatch_ci(const char *pattern, const char *text)
+{
+    unsigned char pc, tc;
+
+    while ((pc = (unsigned char)*pattern) != '\0')
+    {
+        if ('*' == pc)
+        {
+            while ('*' == *pattern)
+                pattern++;
+            if ('\0' == *pattern)
+                return 1;
+            while ('\0' != *text)
+            {
+                if (wildmatch_ci(pattern, text))
+                    return 1;
+                text++;
+            }
+            return 0;
+        }
+        if ('\0' == *text)
+            return 0;
+        tc = (unsigned char)*text;
+        if ('?' != pc && tolower(pc) != tolower(tc))
+            return 0;
+        pattern++;
+        text++;
+    }
+
+    return '\0' == *text;
+}
+
+static int starts_with_word_ci(const char *line, const char *word)
+{
+    const unsigned char *p = (const unsigned char *)line;
+    const unsigned char *q = (const unsigned char *)word;
+
+    while ('\0' != *q)
+    {
+        if ('\0' == *p || tolower(*p) != tolower(*q))
+            return 0;
+        p++;
+        q++;
+    }
+
+    return '\0' == *p || isspace(*p);
+}
+
+static char *trim_left(char *s)
+{
+    while (*s && isspace((unsigned char)*s))
+        s++;
+    return s;
+}
+
+static void trim_right(char *s)
+{
+    size_t len = strlen(s);
+    while (0 < len && isspace((unsigned char)s[len - 1]))
+        s[--len] = '\0';
+}
+
+static void strip_inline_comment(char *s)
+{
+    char *p;
+    for (p = s; *p; p++)
+        if ('#' == *p && (p == s || isspace((unsigned char)p[-1])))
+        {
+            *p = '\0';
+            break;
+        }
+    trim_right(s);
+}
+
+static int load_sshfs_config_options(const char *host, char *options[], char option_buf[][SSHFS_CFG_OPT_LEN])
+{
+    char cfgpath[512], line[1024];
+    const char *userprofile;
+    FILE *f;
+    int current_host_match = 0;
+    int option_count = 0;
+
+    userprofile = getenv("USERPROFILE");
+    if (0 == userprofile || '\0' == userprofile[0] || 0 == host || '\0' == host[0])
+        return 0;
+
+    snprintf(cfgpath, sizeof cfgpath, "%s/.ssh/sshfs_config", userprofile);
+    {
+        char *p;
+        for (p = cfgpath; *p; p++)
+            if ('\\' == *p)
+                *p = '/';
+    }
+
+    f = fopen(cfgpath, "r");
+    if (0 == f)
+        return 0;
+
+    while (0 != fgets(line, sizeof line, f))
+    {
+        char *p = trim_left(line);
+        trim_right(p);
+        strip_inline_comment(p);
+        if ('\0' == *p || '#' == *p)
+            continue;
+
+        if (starts_with_word_ci(p, "Host"))
+        {
+            char *token;
+
+            p += 4;
+            p = trim_left(p);
+            current_host_match = 0;
+            token = strtok(p, " \t");
+            while (0 != token)
+            {
+                if (wildmatch_ci(token, host))
+                    current_host_match = 1;
+                token = strtok(0, " \t");
+            }
+            continue;
+        }
+
+        if (current_host_match && starts_with_word_ci(p, "Option"))
+        {
+            p += 6;
+            p = trim_left(p);
+            trim_right(p);
+            if ('\0' == *p)
+                continue;
+            if (option_count >= SSHFS_CFG_MAX_OPTIONS)
+            {
+                fprintf(stderr, "sshfs-win: too many options in sshfs_config (max %d)\n", SSHFS_CFG_MAX_OPTIONS);
+                break;
+            }
+            snprintf(option_buf[option_count], SSHFS_CFG_OPT_LEN, "-o%s", p);
+            options[option_count] = option_buf[option_count];
+            option_count++;
+            options[option_count] = 0;
+        }
+    }
+
+    fclose(f);
+    return option_count;
 }
 
 static void opt_escape(const char *opt, char *escaped, size_t size)
@@ -116,7 +277,7 @@ static int fixenv_and_execv(const char *path, char **argv)
         if (0 == strncmp(*oldp, "PATH=", 5))
         {
             len = strlen(*oldp + 5);
-            siz += len + sizeof "PATH=/usr/bin:";
+            siz += len + sizeof "PATH=";
         }
         else
         {
@@ -136,9 +297,9 @@ static int fixenv_and_execv(const char *path, char **argv)
             if (0 == strncmp(*oldp, "PATH=", 5))
             {
                 len = strlen(*oldp + 5);
-                siz += len + sizeof "PATH=/usr/bin:";
-                memcpy(*newp, "PATH=/usr/bin:", sizeof "PATH=/usr/bin:" - 1);
-                memcpy(*newp + sizeof "PATH=/usr/bin:" - 1, *oldp + 5, len + 1);
+                siz += len + sizeof "PATH=";
+                memcpy(*newp, "PATH=", sizeof "PATH=" - 1);
+                memcpy(*newp + sizeof "PATH=" - 1, *oldp + 5, len + 1);
             }
             else
             {
@@ -192,16 +353,15 @@ static int do_svc(int argc, char *argv[])
     "-f",                               \
     "-orellinks",                       \
     "-oumask=077",                      \
-    "-ofstypename=SSHFS",               \
-    "-o ssh_command=/usr/bin/ssh.exe",  \
-    "-oUserKnownHostsFile=/dev/null",   \
-    "-oStrictHostKeyChecking=no"
+    "-ofstypename=SSHFS"
 
     if (3 > argc || 200 < argc)
         usage();
 
     struct passwd *passwd = 0, *invoking_passwd = 0;
-    char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256], remote_userhost[256];
+    char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256], remote_userhost[256], host_name[256];
+    char *cfgopts[SSHFS_CFG_MAX_OPTIONS + 1] = { 0 };
+    char cfgoptbuf[SSHFS_CFG_MAX_OPTIONS][SSHFS_CFG_OPT_LEN];
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
     int optind = 3;
@@ -265,6 +425,7 @@ static int do_svc(int argc, char *argv[])
 
         at = strrchr(userhost, '@');
         hostpart = 0 != at ? at + 1 : userhost;
+        snprintf(host_name, sizeof host_name, "%s", hostpart);
         if (0 != strchr(hostpart, ':') && '[' != hostpart[0])
         {
             if (0 != at)
@@ -391,16 +552,11 @@ static int do_svc(int argc, char *argv[])
 
     if (1 == reg_get(cls, "Credentials"))
         snprintf(authmeth, sizeof authmeth,
-            "-opassword_stdin,password_stdout");
-    else if (0 != passwd)
-    {
-        opt_escape(passwd->pw_dir, escaped, sizeof escaped);
-        snprintf(authmeth, sizeof authmeth,
-            "-oPreferredAuthentications=publickey,IdentityFile=\"%s/.ssh/id_rsa\"", escaped);
-    }
+            "-opassword_stdin,password_stdout,PreferredAuthentications=publickey\\,password\\,keyboard-interactive");
     else
-        snprintf(authmeth, sizeof authmeth,
-            "-oPreferredAuthentications=publickey");
+        authmeth[0] = '\0';
+
+    load_sshfs_config_options(host_name, cfgopts, cfgoptbuf);
 
     char *sshfs_argv[256] =
     {
@@ -408,17 +564,11 @@ static int do_svc(int argc, char *argv[])
     };
 
     if ('\0' == portopt[0])
-    {
-        /* if not passing a port option, remove it from sshfs_argv */
-        int portopt_idx = 0;
-        while (sshfs_argv[portopt_idx] != portopt)
-            portopt_idx++;
-        while (sshfs_argv[portopt_idx] != 0)
-        {
-            sshfs_argv[portopt_idx] = sshfs_argv[portopt_idx + 1];
-            portopt_idx++;
-        }
-    }
+        remove_argv_arg(sshfs_argv, portopt);
+    if ('\0' == authmeth[0])
+        remove_argv_arg(sshfs_argv, authmeth);
+    if (0 != cfgopts[0])
+        concat_argv(sshfs_argv, cfgopts);
 
     if (optind < argc)
         concat_argv(sshfs_argv, argv + optind);
