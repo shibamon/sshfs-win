@@ -3,7 +3,8 @@ MyCompanyName = "shibamon"
 MyDescription = "SSHFS for Windows"
 MyProductVersion = "2027.1 shibamon"
 MyProductStage = "Beta"
-MyVersion = 4.0.$(shell date '+%y%j')
+GITHUB_RUN_NUMBER ?= $(shell date '+%y%j')
+MyVersion = 4.1.$(GITHUB_RUN_NUMBER)
 ifeq ($(OS),Windows_NT)
 ifneq (,$(filter AMD64 ARM64,$(PROCESSOR_ARCHITECTURE)))
 	MyArch = x64
