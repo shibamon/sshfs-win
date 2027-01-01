@@ -21,6 +21,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <sys/cygwin.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 
@@ -317,16 +318,41 @@ static uint32_t reg_get(const char *cls, const char *name)
     return value;
 }
 
-static int fixenv_and_execv(const char *path, char **argv)
+static char *copy_env_entry(char *dest, size_t *offset, const char *name, const char *value)
+{
+    size_t name_len = strlen(name);
+    size_t value_len = strlen(value);
+    char *entry = dest + *offset;
+
+    memcpy(entry, name, name_len);
+    entry[name_len] = '=';
+    memcpy(entry + name_len + 1, value, value_len + 1);
+    *offset += name_len + value_len + 2;
+    return entry;
+}
+
+static int fixenv_and_execv(const char *path, char **argv, const char *user_home)
 {
     static char *default_environ[] = { "PATH=/bin", 0 };
     extern char **environ;
+    const char *program_files;
+    char win_ssh_dir[512], posix_ssh_dir[512];
     char **oldenv, **oldp;
     char **newenv, **newp;
-    size_t len, siz;
+    size_t len, siz, env_offset;
+    int overrides = 0 != user_home ? 2 : 0;
     int res;
 
     oldenv = environ;
+    program_files = getenv("ProgramFiles");
+    posix_ssh_dir[0] = '\0';
+    if (0 != program_files)
+    {
+        snprintf(win_ssh_dir, sizeof win_ssh_dir, "%s\\OpenSSH", program_files);
+        if (-1 == cygwin_conv_path(CCP_WIN_A_TO_POSIX, win_ssh_dir,
+            posix_ssh_dir, sizeof posix_ssh_dir))
+            posix_ssh_dir[0] = '\0';
+    }
 
     siz = 0;
     for (oldp = oldenv; *oldp; oldp++)
@@ -342,28 +368,53 @@ static int fixenv_and_execv(const char *path, char **argv)
             siz += len + 1;
         }
     }
+    if (0 != user_home)
+    {
+        siz += sizeof "HOME=" - 1 + strlen(user_home) + 1;
+        siz += sizeof "USERPROFILE=" - 1 + strlen(user_home) + 1;
+    }
+    if ('\0' != posix_ssh_dir[0])
+        siz += strlen(posix_ssh_dir) + 1;
     oldp++;
 
-    newenv = malloc((oldp - oldenv) * sizeof(char *) + siz);
+    newenv = malloc((oldp - oldenv + overrides) * sizeof(char *) + siz);
     if (0 != newenv)
     {
-        siz = (oldp - oldenv) * sizeof(char *);
+        env_offset = (oldp - oldenv + overrides) * sizeof(char *);
         for (oldp = oldenv, newp = newenv; *oldp; oldp++, newp++)
         {
-            *newp = (char *)newenv + siz;
+            *newp = (char *)newenv + env_offset;
             if (0 == strncmp(*oldp, "PATH=", 5))
             {
                 len = strlen(*oldp + 5);
-                siz += len + sizeof "PATH=";
-                memcpy(*newp, "PATH=", sizeof "PATH=" - 1);
-                memcpy(*newp + sizeof "PATH=" - 1, *oldp + 5, len + 1);
+                if ('\0' != posix_ssh_dir[0])
+                {
+                    env_offset += snprintf(*newp, siz - env_offset, "PATH=%s:%s",
+                        posix_ssh_dir, *oldp + 5);
+                    env_offset++;
+                }
+                else
+                {
+                    env_offset += sizeof "PATH=" - 1 + len + 1;
+                    memcpy(*newp, "PATH=", sizeof "PATH=" - 1);
+                    memcpy(*newp + sizeof "PATH=" - 1, *oldp + 5, len + 1);
+                }
             }
+            else if (0 != user_home &&
+                (0 == strncmp(*oldp, "HOME=", 5) ||
+                 0 == strncmp(*oldp, "USERPROFILE=", 12)))
+                newp--;
             else
             {
                 len = strlen(*oldp);
-                siz += len + 1;
+                env_offset += len + 1;
                 memcpy(*newp, *oldp, len + 1);
             }
+        }
+        if (0 != user_home)
+        {
+            *newp++ = copy_env_entry((char *)newenv, &env_offset, "HOME", user_home);
+            *newp++ = copy_env_entry((char *)newenv, &env_offset, "USERPROFILE", user_home);
         }
         *newp = 0;
     }
@@ -400,7 +451,7 @@ static int do_cmd(int argc, char *argv[])
 
     concat_argv(sshfs_argv, argv + 1);
 
-    fixenv_and_execv(sshfs, sshfs_argv);
+    fixenv_and_execv(sshfs, sshfs_argv, 0);
     return 1;
 }
 
@@ -635,7 +686,7 @@ static int do_svc(int argc, char *argv[])
     if (optind < argc)
         concat_argv(sshfs_argv, argv + optind);
 
-    fixenv_and_execv(sshfs, sshfs_argv);
+    fixenv_and_execv(sshfs, sshfs_argv, passwd->pw_dir);
     return 1;
 
 #undef SSHFS_ARGS
