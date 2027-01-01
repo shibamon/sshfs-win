@@ -65,7 +65,8 @@ In Windows Explorer select This PC > Map Network Drive and enter the desired dri
 
     \\sshfs\REMUSER@HOST[\PATH]
 
-For `\\sshfs\...` and `\\sshfs.r\...`, SSHFS-Win first performs a non-interactive public-key probe (using OpenSSH config and agent behavior). If key authentication succeeds, no credentials dialog is shown. If key authentication does not resolve, Windows prompts for SSH username/password. You may choose to save these credentials with the Windows Credential Manager in which case you will not be prompted again.
+`\\sshfs\...` and `\\sshfs.r\...` use key-based authentication flow (OpenSSH config and agent behavior) and do not force a credentials dialog.
+If you explicitly need password dialog flow, use `\\sshfs.p\...` or `\\sshfs.pr\...`. You may choose to save these credentials with the Windows Credential Manager in which case you will not be prompted again.
 
 In order to unmap the drive, right-click on the drive icon in Windows Explorer and select Disconnect.
 
@@ -130,6 +131,8 @@ The complete UNC syntax is as follows:
 
     \\sshfs\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
     \\sshfs.r\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
+    \\sshfs.p\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
+    \\sshfs.pr\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
     \\sshfs.k\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
     \\sshfs.kr\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
 
@@ -137,8 +140,10 @@ The complete UNC syntax is as follows:
 - `HOST` is the SSHFS host.
 - `PORT` is the remote port on the SSHFS host (optional; default is 22).
 - `PATH` is the remote path. This is interpreted as follows:
-    - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory), and uses public-key first with password-dialog fallback.
-    - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory), and uses public-key first with password-dialog fallback.
+    - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory), and uses key-based flow.
+    - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory), and uses key-based flow.
+    - The `sshfs.p` prefix maps to `HOST:~REMUSER/PATH` and uses password-dialog flow.
+    - The `sshfs.pr` prefix maps to `HOST:/PATH` and uses password-dialog flow.
     - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the key-based flow (no credential manager password exchange).
     - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the key-based flow (no credential manager password exchange).
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
@@ -256,7 +261,7 @@ For non-default SSH ports, include `!PORT` in UNC paths:
 \\sshfs.r\REMUSER@HOST!PORT\PATH
 ```
 
-For key-based mounts (`\\sshfs.k` / `\\sshfs.kr`), a useful first check is to try `\\sshfs\REMUSER@HOST` first. If password-based mapping works but key-based mapping fails, verify key permissions and test plain `ssh` to the same host from the same Windows account.
+For key-based mounts (`\\sshfs` / `\\sshfs.r` / `\\sshfs.k` / `\\sshfs.kr`), verify key permissions and test plain `ssh` to the same host from the same Windows account.
 
 Some Windows environments fail to browse `\\sshfs\...` directly without an explicit mapped drive. If UNC access is unreliable, map first:
 
@@ -268,7 +273,7 @@ If entering `\\sshfs\...` in Explorer's address bar fails, use **Map network dri
 
 For FreeBSD targets, verify that the SSH server has the `sftp` subsystem enabled and reachable for the same user account (`sftp user@host`). If plain `ssh` works but SFTP fails, SSHFS-Win mounts will also fail.
 
-If mappings with `\\sshfs.r\...` or `\\sshfs.kr\...` behave oddly in Explorer, delete and recreate the mapping with `net use` and a clean UNC string (no extra trailing separators). Also verify both WinFsp and SSHFS-Win are current.
+If mappings with `\\sshfs.r\...` / `\\sshfs.kr\...` / `\\sshfs.pr\...` behave oddly in Explorer, delete and recreate the mapping with `net use` and a clean UNC string (no extra trailing separators). Also verify both WinFsp and SSHFS-Win are current.
 
 Windows path semantics may block access to names ending with `.` or space. For such entries, rename them on the remote side (or access them from a POSIX client) before using them from Explorer.
 
@@ -356,6 +361,8 @@ usage: sshfs-win svc PREFIX X: [LOCUSER] [SSHFS_OPTIONS]
                         \sshfs[.SUFFIX]\[LOCUSER=]REMUSER@HOST[!PORT][\PATH]
                         sshfs: remote user home dir
                         sshfs.r: remote root dir
+                        sshfs.p: remote user home dir with password dialog
+                        sshfs.pr: remote root dir with password dialog
                         sshfs.k: remote user home dir with key authentication
                         sshfs.kr: remote root dir with key authentication
     LOCUSER             local user (DOMAIN+USERNAME)

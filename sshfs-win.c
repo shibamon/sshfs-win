@@ -51,6 +51,8 @@ static void usage(void)
         "                        \\sshfs[.SUFFIX]\\alias[\\PATH]\n"
         "                        sshfs: remote user home dir\n"
         "                        sshfs.r: remote root dir\n"
+        "                        sshfs.p: remote user home dir with password dialog\n"
+        "                        sshfs.pr: remote root dir with password dialog\n"
         "                        sshfs.k: remote user home dir with key authentication\n"
         "                        sshfs.kr: remote root dir with key authentication\n"
         "    LOCUSER             local user (DOMAIN+USERNAME)\n"

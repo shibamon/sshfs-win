@@ -29,10 +29,8 @@
             Compressed="yes"
             InstallScope="perMachine" />
         <MajorUpgrade
-            Disallow="yes"
             AllowDowngrades="no"
-            AllowSameVersionUpgrades="no"
-            DisallowUpgradeErrorMessage="An older version of $(var.MyProductName) is already installed. You must uninstall it before you can install this version."
+            AllowSameVersionUpgrades="yes"
             DowngradeErrorMessage="A newer version of $(var.MyProductName) is already installed." />
         <Media Id="1" Cabinet="sshfs_win.cab" EmbedCab="yes" />
 
@@ -99,7 +97,7 @@
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
-                            Value="1" />
+                            Value="0" />
                     </RegistryKey>
                 </RegistryKey>
             </Component>
@@ -129,7 +127,7 @@
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
-                            Value="1" />
+                            Value="0" />
                         <RegistryValue
                             Type="integer"
                             Name="sshfs.rootdir"
@@ -167,6 +165,36 @@
                     </RegistryKey>
                 </RegistryKey>
             </Component>
+            <Component Id="C.sshfs.p.reg" Guid="{F8E1A2DE-2061-42AD-805F-33BF0F75DC37}">
+                <RegistryKey
+                    Root="HKLM"
+                    Key="[P.LauncherRegistryKey]">
+                    <RegistryKey
+                        Key="sshfs.p">
+                        <RegistryValue
+                            Type="string"
+                            Name="Executable"
+                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            KeyPath="yes" />
+                        <RegistryValue
+                            Type="string"
+                            Name="CommandLine"
+                            Value="svc %1 %2 %U" />
+                        <RegistryValue
+                            Type="string"
+                            Name="Security"
+                            Value="D:P(A;;RPWPLC;;;WD)" />
+                        <RegistryValue
+                            Type="integer"
+                            Name="JobControl"
+                            Value="1" />
+                        <RegistryValue
+                            Type="integer"
+                            Name="Credentials"
+                            Value="1" />
+                    </RegistryKey>
+                </RegistryKey>
+            </Component>
             <Component Id="C.sshfs.kr.reg" Guid="{44B70FC4-B8C5-4B33-96EF-73D20C517702}">
                 <RegistryKey
                     Root="HKLM"
@@ -201,6 +229,40 @@
                     </RegistryKey>
                 </RegistryKey>
             </Component>
+            <Component Id="C.sshfs.pr.reg" Guid="{44B70FC4-B8C5-4B33-96EF-73D20C517703}">
+                <RegistryKey
+                    Root="HKLM"
+                    Key="[P.LauncherRegistryKey]">
+                    <RegistryKey
+                        Key="sshfs.pr">
+                        <RegistryValue
+                            Type="string"
+                            Name="Executable"
+                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            KeyPath="yes" />
+                        <RegistryValue
+                            Type="string"
+                            Name="CommandLine"
+                            Value="svc %1 %2 %U" />
+                        <RegistryValue
+                            Type="string"
+                            Name="Security"
+                            Value="D:P(A;;RPWPLC;;;WD)" />
+                        <RegistryValue
+                            Type="integer"
+                            Name="JobControl"
+                            Value="1" />
+                        <RegistryValue
+                            Type="integer"
+                            Name="Credentials"
+                            Value="1" />
+                        <RegistryValue
+                            Type="integer"
+                            Name="sshfs.rootdir"
+                            Value="1" />
+                    </RegistryKey>
+                </RegistryKey>
+            </Component>
         </DirectoryRef>
 
         <Feature
@@ -218,7 +280,9 @@
             <ComponentRef Id="C.sshfs.reg" />
             <ComponentRef Id="C.sshfs.r.reg" />
             <ComponentRef Id="C.sshfs.k.reg" />
+            <ComponentRef Id="C.sshfs.p.reg" />
             <ComponentRef Id="C.sshfs.kr.reg" />
+            <ComponentRef Id="C.sshfs.pr.reg" />
             <ComponentGroupRef Id="C.Main" />
         </Feature>
 
