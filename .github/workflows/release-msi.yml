@@ -46,7 +46,7 @@ jobs:
           C:\cygwin64\bin\bash.exe -lc 'set -euo pipefail; repo_dir="$(cygpath -au "$GITHUB_WORKSPACE")"; git config --global core.autocrlf false; git config --global --add safe.directory "$repo_dir"; git -C "$repo_dir" config core.autocrlf false; git -C "$repo_dir" reset --hard; git -C "$repo_dir" submodule foreach --recursive "git config core.autocrlf false; git reset --hard"; cd "$repo_dir"; install_dir="$(xargs -0 < /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir)"; sh "$install_dir"/opt/cygfuse/install.sh; tools/build-installer.sh'
 
       - name: Upload MSI artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: sshfs-win-msi
           path: .build/x64/dist/*.msi
