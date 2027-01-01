@@ -49,6 +49,7 @@
             <ProductSearch UpgradeCode="$(var.OtherUpgradeCode)" Minimum="0.0.0.0" />
         </Property>
         <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+        <Property Id="MSIDISABLERMRESTART" Value="1" />
         <Condition Message="A version of $(var.MyProductName) with a different computer architecture is already installed. You must uninstall it before you can install this version.">
             NOT OTHERINSTALLED
         </Condition>
